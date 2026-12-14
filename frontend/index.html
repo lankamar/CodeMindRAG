@@ -144,7 +144,9 @@
     </div>
 
     <script>
-        const API_URL = 'http://localhost:8000';
+        // Servida por la API usa su mismo origen; abierta como archivo, apunta a localhost:8000.
+        const API_URL = location.protocol.startsWith('http') ? '' : 'http://localhost:8000';
+        const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
         let currentQuery = '';
         let currentResponse = '';
 
@@ -185,7 +187,9 @@
                     data.sources.forEach(src => {
                         const item = document.createElement('div');
                         item.className = 'source-item';
-                        item.innerHTML = `<a href="https://${src.source}" target="_blank">${src.source}</a>${src.content}`;
+                        const fuente = String(src.source ?? '');
+                        const enlace = fuente.startsWith('github.com/') ? `<a href="https://${esc(fuente)}" target="_blank" rel="noopener">${esc(fuente)}</a>` : `<strong>${esc(fuente)}</strong>`;
+                        item.innerHTML = `${enlace}<pre>${esc(src.content)}</pre>`;
                         sourcesDiv.appendChild(item);
                     });
                 } else {

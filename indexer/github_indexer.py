@@ -3,18 +3,28 @@ import requests
 from langchain_core.documents import Document
 from rag_pipeline import RAGPipeline
 
+VALID_EXTENSIONS = ['.md', '.py', '.js', '.ts', '.html', '.css', '.json', '.txt']
+TIMEOUT = 30
+
+
+def _headers():
+    token = os.environ.get("GITHUB_TOKEN")
+    return {"Authorization": f"token {token}"} if token else {}
+
+
+def default_branch(owner, repo):
+    r = requests.get(f"https://api.github.com/repos/{owner}/{repo}", headers=_headers(), timeout=TIMEOUT)
+    return r.json().get("default_branch", "main") if r.status_code == 200 else "main"
+
+
 def fetch_github_repo_contents(owner, repo, branch="main", subpath=""):
     """
     Recursively fetches files from a GitHub repository using the GitHub API.
     For production, consider using `GitLoader` from LangChain, but this is lighter.
     """
     url = f"https://api.github.com/repos/{owner}/{repo}/contents/{subpath}?ref={branch}"
-    headers = {}
-    token = os.environ.get("GITHUB_TOKEN")
-    if token:
-        headers["Authorization"] = f"token {token}"
-        
-    response = requests.get(url, headers=headers)
+    headers = _headers()
+    response = requests.get(url, headers=headers, timeout=TIMEOUT)
     if response.status_code != 200:
         print(f"Failed to fetch {url}: {response.status_code}")
         return []
@@ -31,10 +41,9 @@ def fetch_github_repo_contents(owner, repo, branch="main", subpath=""):
             documents.extend(fetch_github_repo_contents(owner, repo, branch, item["path"]))
         elif item["type"] == "file":
             # Only process specific technical file types to avoid massive binary files
-            valid_extensions = ['.md', '.py', '.js', '.ts', '.html', '.css', '.json', '.txt']
-            if any(item["name"].endswith(ext) for ext in valid_extensions):
+            if item.get("download_url") and any(item["name"].endswith(ext) for ext in VALID_EXTENSIONS):
                 print(f"Fetching file: {item['path']}")
-                file_resp = requests.get(item["download_url"], headers=headers)
+                file_resp = requests.get(item["download_url"], headers=headers, timeout=TIMEOUT)
                 if file_resp.status_code == 200:
                     text_content = file_resp.text
                     doc = Document(
@@ -56,10 +65,11 @@ def index_repository(repo_url: str):
         return
         
     owner = parts[-2]
-    repo = parts[-1]
-    
-    print(f"Starting to index {owner}/{repo}...")
-    documents = fetch_github_repo_contents(owner, repo)
+    repo = parts[-1].removesuffix(".git")
+
+    branch = default_branch(owner, repo)
+    print(f"Starting to index {owner}/{repo} (branch {branch})...")
+    documents = fetch_github_repo_contents(owner, repo, branch)
     
     if not documents:
         print("No documents found or failed to fetch.")
@@ -77,7 +87,7 @@ if __name__ == "__main__":
     else:
         # Fallback to the default from config
         import json
-        with open("config.json") as f:
+        with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "config.json")) as f:
             config = json.load(f)
         repos = config.get("repositories_to_index", [])
         if repos:

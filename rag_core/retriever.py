@@ -12,6 +12,9 @@ def get_vector_store():
         config = json.load(f)
         
     persist_directory = config.get("vector_db", {}).get("directory", "./chroma_db")
+    if not os.path.isabs(persist_directory):
+        # Relativa a la raíz del proyecto, no a la carpeta desde donde se ejecuta.
+        persist_directory = os.path.join(os.path.dirname(os.path.dirname(__file__)), persist_directory)
     embeddings = get_embedder()
     
     # Ensure directory exists

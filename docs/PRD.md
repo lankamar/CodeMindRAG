@@ -30,5 +30,5 @@
 
 ## 5. Non-Functional Requirements
 - **Privacy:** By default, no API keys are required for third-party cloud LLMs. Data does not leave the host machine.
-- **Scalability:** The architecture allows swapping ChromaDB for cloud vector DBs (e.g., Pinecone) and Ollama for OpenAI just by modifying `config.json`.
+- **Scalability (goal, not implemented):** the design aims to allow swapping ChromaDB or Ollama for other providers. Today `rag_core/llm_chain.py` only supports `ollama`; another provider needs code, not just `config.json`.
 - **Performance:** Sub-second retrieval times using local FAISS/ChromaDB. Generation times depend strictly on the LLM host (GPU/CPU).

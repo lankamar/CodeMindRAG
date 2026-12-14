@@ -1,5 +1,9 @@
+from pathlib import Path
+
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from rag_pipeline import RAGPipeline
 
@@ -8,9 +12,9 @@ app = FastAPI(title="CodeMindRAG API", version="1.0.0")
 # Enable CORS for the frontend
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
+    # Solo páginas abiertas en esta misma máquina (por ejemplo, frontend/index.html servido aparte).
+    allow_origin_regex=r"http://(localhost|127\.0\.0\.1)(:\d+)?",
+    allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
 
@@ -56,6 +60,16 @@ def search(req: QueryRequest):
 
 @app.post("/feedback")
 def feedback(req: FeedbackRequest):
-    # In a real app, save this to a DB to fine-tune retrievals later
+    # Por ahora solo se registra en la consola del servidor; no se guarda ni ajusta nada.
     print(f"Feedback received: {req.is_useful} for query: {req.query}")
-    return {"status": "Feedback recorded"}
+    return {"status": "Feedback logged to console"}
+
+
+# La interfaz web se sirve desde la misma API: http://localhost:8000/
+FRONTEND = Path(__file__).resolve().parents[1] / "frontend"
+app.mount("/ui", StaticFiles(directory=FRONTEND, html=True), name="ui")
+
+
+@app.get("/", include_in_schema=False)
+def raiz():
+    return RedirectResponse("/ui/")

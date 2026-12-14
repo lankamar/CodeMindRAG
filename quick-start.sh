@@ -17,10 +17,13 @@ echo "Starting Docker containers..."
 docker-compose up -d
 
 echo "Waiting for Ollama to boot up..."
-sleep 10
+for i in $(seq 1 30); do
+    docker exec codemindrag_ollama ollama list >/dev/null 2>&1 && break
+    sleep 2
+done
 
 echo "Pulling the default LLM model (llama3) into Ollama. This might take a while..."
-docker exec -it codemindrag_ollama ollama pull llama3
+docker exec codemindrag_ollama ollama pull llama3
 
 echo "Setup complete! The API is running at http://localhost:8000"
-echo "Open frontend/index.html in your browser to start using CodeMindRAG."
+echo "Open http://localhost:8000/ in your browser to start using CodeMindRAG."

@@ -48,10 +48,10 @@ Just run the quick-start script or use docker-compose:
 ```bash
 docker-compose up --build
 ```
-This will spin up both the FastAPI application and the frontend.
+This starts the FastAPI application (which also serves the web UI) and Ollama. Pull a model once with `docker exec codemindrag_ollama ollama pull llama3`.
 
 ## Usage
-Once the server is running:
-1. Open `frontend/index.html` in your browser (or host it).
-2. Use the UI to enter a GitHub repository URL to index it.
-3. Start asking questions!
+1. Index something (from the project root):
+   - a local folder, without sending code anywhere: `python -m indexer.local_indexer /path/to/folder`
+   - a GitHub repository (downloads its files through the GitHub API): `python -m indexer.github_indexer https://github.com/owner/repo`
+2. Open `http://localhost:8000/` and ask questions. The UI only searches: indexing is done from the command line.

@@ -19,7 +19,12 @@ class RAGPipeline:
         chunks = chunk_documents(documents)
         print(f"Generated {len(chunks)} chunks. Indexing into vector store...")
         self.vector_store.add_documents(chunks)
-        self.vector_store.persist()
+        # Chroma >= 0.4 persiste solo; persist() quedó para versiones viejas.
+        if hasattr(self.vector_store, "persist"):
+            try:
+                self.vector_store.persist()
+            except Exception:
+                pass
         print("Indexing complete.")
         return len(chunks)
 

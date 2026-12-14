@@ -11,6 +11,9 @@ services:
       - ./chroma_db:/app/chroma_db
     env_file:
       - .env
+    environment:
+      # Dentro de Docker, «localhost» es el propio contenedor: Ollama está en el servicio «ollama».
+      - OLLAMA_BASE_URL=http://ollama:11434
     depends_on:
       ollama:
         condition: service_healthy
@@ -23,7 +26,8 @@ services:
     volumes:
       - ollama_data:/root/.ollama
     healthcheck:
-      test: [ "CMD", "curl", "-f", "http://localhost:11434/api/tags" ]
+      # La imagen de Ollama no trae curl; «ollama list» responde cuando el servidor está listo.
+      test: [ "CMD", "ollama", "list" ]
       interval: 10s
       timeout: 5s
       retries: 5
